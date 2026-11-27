@@ -29,7 +29,9 @@ test('以薯换福页面根容器是滚动容器', () => {
   const body = ruleBody(css, '.yshf-view')
   assert.match(body, /overflow-y:\s*auto/, '.yshf-view 必须自己纵向滚动')
   assert.match(body, /min-height:\s*0/, '必须允许收缩到 0，否则高度不受限、滚不出来')
-  assert.match(body, /flex:\s*1/, '要占满外层 flex 剩余高度')
+  // flex-basis 必须是 auto：从牧场侧栏进来时父级 .ranch-page 高度是 auto，
+  // flex:1（basis 0）会被压成 0 高，页面既不显示也滚不动。
+  assert.match(body, /flex:\s*1 1 auto/, '要占满剩余高度，但 basis 必须留 auto 以兼容牧场上下文')
 })
 
 test('滚动容器内的 flex 子项不被压扁', () => {

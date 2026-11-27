@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 39,
-  "patch": 29,
-  "build": 296,
-  "version": "3.39.29",
-  "updatedAt": "2026-11-27T13:54:56.998Z",
+  "patch": 30,
+  "build": 297,
+  "version": "3.39.30",
+  "updatedAt": "2026-11-27T14:26:17.804Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.39.30",
+      "build": 297,
+      "date": "2026-11-27",
+      "summary": "修复牧场侧栏活动页无法下滑；好友比价改窗口轮换 + 限速",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.39.29",
       "build": 296,

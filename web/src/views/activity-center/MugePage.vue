@@ -432,6 +432,10 @@ watch(currentAccountId, () => {
 .muge {
   display: flex;
   min-width: 0;
+  /* 撑满父级：农场活动详情态里是 `.farm-page-content` 的直接子元素，
+     牧场里挂在 `.ranch-page`（flex 列）下面，两种上下文都要能长到可用高度。 */
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
   padding-bottom: 24px;
 }
@@ -446,6 +450,8 @@ watch(currentAccountId, () => {
 /* 标题行与全站页头（PageHeader）同高同字号。 */
 .muge-head {
   display: flex;
+  /* 标题行与页签固定高度，纵向压缩只允许发生在内容区。 */
+  flex: none;
   min-height: 44px;
   align-items: center;
   justify-content: space-between;
@@ -509,6 +515,7 @@ watch(currentAccountId, () => {
 
 /* 页签与游戏商城的页签同一种线型样式，下边线贯穿整行。 */
 .muge-tabs {
+  flex: none;
   margin-top: 8px;
 }
 
@@ -532,7 +539,12 @@ watch(currentAccountId, () => {
 .muge-content {
   display: flex;
   min-width: 0;
-  flex: 1;
+  /* flex-basis 必须是 auto，不能用 flex:1（= basis 0）：
+     农场活动详情态下本页高度是确定的，basis 0 才能撑满剩余空间；
+     牧场是从 `.ranch-page`（高度 auto 的 flex 列）里挂进来的，basis 0 会被压成 0 高，
+     内容既不显示也滚不动——这就是「从牧场侧边栏进来无法下滑」的原因。
+     basis auto 在两种上下文里都成立：有约束时被收缩后自己滚，无约束时按内容撑开由外层滚。 */
+  flex: 1 1 auto;
   min-height: 0;
   /* 活动详情态下外层 farm-page-content 是 overflow:hidden，页面必须自己滚动。 */
   overflow-y: auto;

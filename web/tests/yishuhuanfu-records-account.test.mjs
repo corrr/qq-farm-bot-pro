@@ -130,3 +130,46 @@ test('switching accounts clears the friend shop ranking too', async () => {
   await store.scanYishuHuanfuFriendShops('B', true)
   assert.deepEqual(store.yishuHuanfuFriendShops.map(entry => entry.gid), ['900002'])
 })
+
+// 比价扫描改成「一次一窗口 + 自动续扫」之后的两条硬性契约：
+// 1. 请求必须带 limit 与更长的 timeout（后端单轮 10 秒预算，全局 15 秒会提前 abort）；
+// 2. pendingCount > 0 时要接着扫下一窗口，直到覆盖完或达到轮数上限。
+test('friend scan requests a window with its own timeout and keeps sweeping while pending', async () => {
+  const calls = []
+  api.get = async (_url, config) => {
+    calls.push(config)
+    const round = calls.length
+    return {
+      data: {
+        ok: true,
+        data: {
+          shops: [{ gid: '900001', name: '阿甲', price: '99', bonus: '66', quota: '8000', canSell: true }],
+          scanned: 1,
+          failed: 0,
+          // 第一轮还有 2 个候选没比过；第二轮覆盖完。
+          pendingCount: round === 1 ? 2 : 0,
+        },
+      },
+    }
+  }
+  const store = freshStore()
+
+  assert.equal(await store.scanYishuHuanfuFriendShops('A', true), true)
+  assert.equal(calls.length, 2, 'pendingCount > 0 要自动再扫一轮')
+  assert.equal(calls[0].params.limit > 0, true, '必须带窗口大小，后端据此轮换候选池')
+  assert.equal(calls[0].timeout > 15000, true, '比价请求要覆盖后端 10 秒扫描预算，不能沿用全局 15 秒')
+  assert.equal(calls[1].params.force, 1, '续扫要绕过 3 分钟缓存')
+  assert.equal(store.yishuHuanfuFriendShopsLoading, false, '扫完要把 loading 还原')
+})
+
+test('friend scan stops at the round cap even when pending never clears', async () => {
+  let requests = 0
+  api.get = async () => {
+    requests += 1
+    return { data: { ok: true, data: { shops: [], scanned: 0, failed: 0, pendingCount: 99 } } }
+  }
+  const store = freshStore()
+  await store.scanYishuHuanfuFriendShops('A', true)
+  // 上限 4 轮：失败/永远查不到的候选不能让前端无限续扫。
+  assert.equal(requests, 4)
+})

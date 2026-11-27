@@ -276,7 +276,11 @@ async function onClaimCommission() {
 .yshf-view {
   display: flex;
   min-width: 0;
-  flex: 1;
+  /* flex-basis 用 auto 而不是 flex:1（basis 0）：
+     农场活动详情态里父级高度确定，basis 0 才能撑满；
+     牧场是从 `.ranch-page`（高度 auto 的 flex 列）挂进来的，basis 0 会被压成 0 高，
+     内容既不显示也滚不动。basis auto 在两种上下文都成立。 */
+  flex: 1 1 auto;
   min-height: 0;
   /* 活动详情态下外层 `.farm-page-content.is-activity-detail` 是 overflow:hidden，
      纵向滚动必须由这一层自己承担，否则超出的部分直接被裁掉（表现为滑不动）。 */

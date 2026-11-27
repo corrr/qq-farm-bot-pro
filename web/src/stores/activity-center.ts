@@ -9,6 +9,19 @@ export type ActivityRecord = Record<string, unknown>
 
 export const WEATHER_SCAN_BATCH_SIZE = 5
 
+/**
+ * 以薯换福「好友比价」的请求参数。
+ *
+ * 后端 cmd 92 是前台请求，不受流量保险丝约束，一次把几百个候选全打出去会被网关
+ * 掐掉连接（表现就是「一点比价就掉线」）。所以改成「一次一窗口 + 自动续扫」：
+ * 每轮只让后端扫 SWEEP_LIMIT 个候选，返回 pendingCount，前端最多续 MAX_ROUNDS 轮。
+ */
+export const YISHU_SCAN_SWEEP_LIMIT = 40
+/** 后端单轮时间预算 10 秒，HTTP 超时给到 25 秒；沿用全局 15 秒会在这轮收尾前 abort。 */
+export const YISHU_SCAN_TIMEOUT_MS = 25000
+export const YISHU_SCAN_MAX_ROUNDS = 4
+export const YISHU_SCAN_ROUND_GAP_MS = 1200
+
 export interface ActivityDirectoryItemDto {
   id: string
   activityIds: string[]
@@ -2623,16 +2636,19 @@ export const useActivityCenterStore = defineStore('activity-center', () => {
       clearYishuHuanfuFriendShops()
     yishuHuanfuFriendShopsAccountId.value = requestedAccountId
     yishuHuanfuFriendShopsLoading.value = true
-    try {
+    // 单轮 = 后端扫一个窗口；还有剩余候选就自动续扫（最多 MAX_ROUNDS 轮），
+    // 免得用户为了扫完几百个好友连点几十次。
+    const runSweep = async (forceFlag: boolean): Promise<number> => {
       const response = await api.get('/api/activity-center/yishuhuanfu/friends', {
         headers: { 'x-account-id': requestedAccountId },
-        params: force ? { force: 1 } : {},
+        timeout: YISHU_SCAN_TIMEOUT_MS,
+        params: { limit: YISHU_SCAN_SWEEP_LIMIT, ...(forceFlag ? { force: 1 } : {}) },
         skipErrorToast: true,
       } as any)
       const payload = record(responsePayload(response.data))
-      // 扫描期间切了账号：这份结果属于上一个账号，丢掉。
+      // 扫描期间切了账号：这份结果属于上一个账号，丢掉（-1 = 放弃本轮）。
       if (yishuHuanfuFriendShopsAccountId.value !== requestedAccountId)
-        return false
+        return -1
       yishuHuanfuFriendShops.value = records(payload.shops).map((entry) => {
         const price = text(entry.price)
         const bonus = text(entry.bonus)
@@ -2676,6 +2692,16 @@ export const useActivityCenterStore = defineStore('activity-center', () => {
             + `${panelFriendCount ? `（含其它账号好友 ${panelFriendCount} 个）` : ''}`
             + `${failed ? `，${failed} 个查询失败` : ''}`
             + `${pendingCount ? `，还有 ${pendingCount} 个候选待下一轮轮换` : ''}`)
+      return pendingCount
+    }
+
+    try {
+      for (let round = 0; round < YISHU_SCAN_MAX_ROUNDS; round += 1) {
+        const pending = await runSweep(force || round > 0)
+        if (pending < 0) return false
+        if (pending === 0) break
+        await new Promise(resolve => setTimeout(resolve, YISHU_SCAN_ROUND_GAP_MS))
+      }
       return true
     } catch (scanError) {
       if (yishuHuanfuFriendShopsAccountId.value === requestedAccountId)
