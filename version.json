@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 39,
-  "patch": 30,
-  "build": 297,
-  "version": "3.39.30",
-  "updatedAt": "2026-11-27T14:26:17.804Z",
+  "patch": 31,
+  "build": 298,
+  "version": "3.39.31",
+  "updatedAt": "2026-11-27T14:49:46.437Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.39.31",
+      "build": 298,
+      "date": "2026-11-27",
+      "summary": "好友比价默认改成「2 小时 / 每轮 60 家」",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.39.30",
       "build": 297,

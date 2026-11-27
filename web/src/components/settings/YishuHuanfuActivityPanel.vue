@@ -126,7 +126,7 @@ const enabled = computed(() => automation.value.automation.yishu_enabled !== fal
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <BaseInput
             v-model.number="automation.automation.yishu_scan_friend_limit"
-            label="参与比价的好友数上限"
+            label="每轮比价的好友数 (默认 60)"
             type="number"
             min="1"
             max="200"
@@ -146,7 +146,9 @@ const enabled = computed(() => automation.value.automation.yishu_enabled !== fal
     <p class="text-xs text-gray-500 dark:text-gray-400">
       10 分钟检查一次：今日还没领种子、还没分享才各发一次写，服务端已经标记过的只按天记一行跳过日志。提成按「提成领取间隔」节流，间隔内有余额也先不动。
       背包蜜薯达到「起卖数量」才进入比价：先扣掉「保留蜜薯数量」，再要求好友价格至少比自家高「至少比自家高」个福气币，
-      比价（cmd 92 逐个查铺子）按「比价间隔」节流，间隔内复用上一轮的排序；关闭「定时比较好友收购价」后不再扫好友，只卖自己铺子。
+      比价（cmd 92 逐个查铺子）按「比价间隔」节流（默认 2 小时，间隔内复用上一轮的排序）；
+      每轮只扫「每轮比价的好友数」这么多家（默认 60），候选池更大的账号由轮换游标分几轮覆盖，
+      这样单轮耗时可控、不会因为一次查几百家铺子被网关掐连接。关闭「定时比较好友收购价」后不再扫好友，只卖自己铺子。
     </p>
     <p class="text-xs text-gray-500 dark:text-gray-400">
       「出售时间」不是精准卡点：选了 23:00，就是过了 23:00 之后每一轮自动任务（10 分钟一次）都按同样的逻辑卖，

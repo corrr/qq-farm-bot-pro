@@ -62,6 +62,11 @@ export interface AutomationConfig extends RanchAutomationConfig {
   yishu_sell_fallback_own: boolean;
   /** 每次比价扫描的好友数量上限，好友越多单轮读请求越多。 */
   yishu_scan_friend_limit: number;
+  /**
+   * 一次性迁移标记：老版本默认 20，升级后存量配置抬到 60。
+   * 有了这个标记，用户之后显式改回 20 不会再被迁移逻辑覆盖。
+   */
+  yishu_scan_limit_migrated?: boolean;
   /** 两次比价之间的最小间隔（小时），间隔内复用上一轮结果。 */
   yishu_scan_interval_hours: number;
   /** 旧字段（分钟），只在没有 hours 的旧配置里兼容读取，界面不再展示。 */

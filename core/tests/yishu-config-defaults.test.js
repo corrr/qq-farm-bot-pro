@@ -31,8 +31,26 @@ test('空配置取新面板的默认值', () => {
     assert.equal(a.yishu_quick_sell_enabled, false);
     assert.equal(a.yishu_quick_sell_price, 500);
     assert.equal(a.yishu_sell_fallback_own, true);
-    assert.equal(a.yishu_scan_friend_limit, 20);
+    assert.equal(a.yishu_scan_friend_limit, 60);
     assert.equal(a.yishu_sell_min_count, 1);
+});
+
+// ---------- 存量迁移：老默认 20 抬到 60，只做一次 ----------
+
+test('存量配置里的老默认值 20 抬到 60，并打上迁移标记', () => {
+    const a = yishu({ automation: { yishu_scan_friend_limit: 20 } });
+    assert.equal(a.yishu_scan_friend_limit, 60, '老默认 20 应抬到 60');
+    assert.equal(a.yishu_scan_limit_migrated, true, '迁移完必须留标记，否则下次还会再抬一次');
+});
+
+test('已迁移过的账号显式设置 20 不会被再次抬到 60', () => {
+    const a = yishu({ automation: { yishu_scan_friend_limit: 20, yishu_scan_limit_migrated: true } });
+    assert.equal(a.yishu_scan_friend_limit, 20, '用户主动改回 20 必须保留');
+});
+
+test('非默认值（如 30）不动，避免把用户自定义值当成老默认', () => {
+    const a = yishu({ automation: { yishu_scan_friend_limit: 30 } });
+    assert.equal(a.yishu_scan_friend_limit, 30);
 });
 
 test('显式关掉总开关要保留 false，不能被默认值覆盖', () => {

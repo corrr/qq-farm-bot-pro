@@ -24,6 +24,7 @@ const {
     normalizeAutoAcceptHarvestStealHarvest,
     normalizeAutoAcceptHarvestStealSteal,
     normalizeYishuAutomationValue,
+    migrateYishuScanFriendLimit,
     normalizeCapitalMode,
     ALLOWED_PLANTING_STRATEGIES,
 } = sharedState;
@@ -162,7 +163,7 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
     const next = normalizeAccountConfig(current, sharedState.accountFallbackConfig);
 
     if (cfg.automation && typeof cfg.automation === 'object') {
-        for (const [k, v] of Object.entries(migrateRanchMarketAutomation(cfg.automation))) {
+        for (const [k, v] of Object.entries(migrateRanchMarketAutomation(migrateYishuScanFriendLimit(cfg.automation)))) {
             if ((next.automation as any)[k] === undefined) continue;
             // yishu_* 里既有数值也有 "HH:MM" 字符串，不能落进下面的 `!!v` 兜底，
             // 否则界面选的「出售时间 23:00」保存后会变成 true，下拉框直接空掉。

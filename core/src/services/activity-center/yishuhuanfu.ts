@@ -66,8 +66,9 @@ const AUTO_BALANCE_STALE_MAX_MS = 60 * 60 * 1000;
 
 /** 好友比价结果缓存时间：cmd 92 是实时行情，短缓存只为防连点刷屏。 */
 const FRIEND_SCAN_TTL_MS = 3 * 60 * 1000;
-// 候选池现在是「本账号好友 + 面板其它账号好友」，上限放宽到 200；超出时按轮换窗口扫。
-const FRIEND_SCAN_DEFAULT_LIMIT = 40;
+// 候选池现在是「本账号好友 + 面板其它账号好友」，上限 200；超出时按轮换窗口扫。
+// 窗口默认 60 = 界面上「每轮比价的好友数」的默认值，一轮扫完 60 家大约 15~25 秒。
+const FRIEND_SCAN_DEFAULT_LIMIT = 60;
 const FRIEND_SCAN_MAX_LIMIT = 200;
 /**
  * 并发与节奏：cmd 92 是只读查询，但**前台请求不受流量保险丝约束**
@@ -77,8 +78,14 @@ const FRIEND_SCAN_MAX_LIMIT = 200;
  */
 const FRIEND_SCAN_CONCURRENCY = 2;
 const FRIEND_SCAN_BATCH_DELAY_MS = 250;
-/** 单轮时间预算：超过就收工返回已完成的部分，避免把前端 15 秒的 HTTP 超时耗满。 */
-const FRIEND_SCAN_TIME_BUDGET_MS = 10 * 1000;
+/**
+ * 单轮时间预算：超过就收工返回已完成的部分。
+ *
+ * 60 家铺子按「并发 2 + 批间隔 250ms」跑，一批约 RTT+250ms，30 批在 15~25 秒量级，
+ * 所以预算给到 30 秒才够把窗口扫完；前端请求超时同步放宽到 40 秒。
+ * 预算只是兜底：网络慢到扫不完时，剩下的候选留在 pendingCount 里下一轮继续。
+ */
+const FRIEND_SCAN_TIME_BUDGET_MS = 30 * 1000;
 
 /**
  * 兑换目录（cmd 97）只下发序号与价格，商品由客户端静态配置按序号映射。

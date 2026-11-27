@@ -85,7 +85,12 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         yishu_commission_interval_hours: 6,
         yishu_scan_enabled: true,
         yishu_sell_fallback_own: true,
-        yishu_scan_friend_limit: 20,
+        // 每轮比价窗口 60 家：一轮 15~25 秒（并发 2 + 批间隔 250ms），
+        // 好友更多的账号由 cursor 轮换，分几次覆盖完。
+        yishu_scan_friend_limit: 60,
+        // 存量迁移标记：老版本默认 20，升级时一次性抬到 60；
+        // 之后用户显式改回 20 不会再被覆盖（见 migrateYishuScanFriendLimit）。
+        yishu_scan_limit_migrated: false,
         // 比价按小时节流：一轮扫描就要遍历几十家铺子，2 小时内复用结果。
         yishu_scan_interval_hours: 2,
         yishu_scan_interval_minutes: 30,
@@ -531,9 +536,29 @@ function normalizeYishuAutomationValue(key: string, value: unknown): any {
     return value === true || value === 'true';
 }
 
+/** 老版本「参与比价的好友数」默认值：用来识别「没被人动过的存量配置」。 */
+const LEGACY_YISHU_SCAN_FRIEND_LIMIT = 20;
+
+/**
+ * 存量配置一次性抬升：比价窗口从 20 家改成 60 家。
+ *
+ * 只看「配置里完全没写过标记」且值仍是老默认 20 的存档——这类账号一定是没动过这一项的。
+ * 迁移完写 `yishu_scan_limit_migrated: true`，此后用户主动改成 20 也不会被悄悄改回 60。
+ */
+function migrateYishuScanFriendLimit(input: Record<string, any>): Record<string, any> {
+    if (!input || typeof input !== 'object') return input;
+    if (Object.hasOwn(input, 'yishu_scan_limit_migrated')) return input;
+    if (Number(input.yishu_scan_friend_limit) !== LEGACY_YISHU_SCAN_FRIEND_LIMIT) return input;
+    return {
+        ...input,
+        yishu_scan_friend_limit: DEFAULT_ACCOUNT_CONFIG.automation.yishu_scan_friend_limit,
+        yishu_scan_limit_migrated: true,
+    };
+}
+
 function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFIG): AccountConfig {
     const srcAutomation = (base && base.automation && typeof base.automation === 'object')
-        ? migrateRanchMarketAutomation(base.automation)
+        ? migrateRanchMarketAutomation(migrateYishuScanFriendLimit(base.automation))
         : {} as Partial<AutomationConfig>;
     const automation: AutomationConfig = { ...DEFAULT_ACCOUNT_CONFIG.automation };
     for (const key of Object.keys(automation) as Array<keyof AutomationConfig>) {
@@ -625,7 +650,7 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
         if (src.automation.ranch_activate_shed === undefined && src.automation.ranch_upgrade === false && src.automation.ranch_buy === false) {
             (cfg.automation as any).ranch_activate_shed = false;
         }
-        for (const [k, v] of Object.entries(migrateRanchMarketAutomation(src.automation))) {
+        for (const [k, v] of Object.entries(migrateRanchMarketAutomation(migrateYishuScanFriendLimit(src.automation)))) {
             if (!ALLOWED_AUTOMATION_KEYS.has(k)) continue;
             if (k.startsWith('yishu_')) {
                 (cfg.automation as any)[k] = normalizeYishuAutomationValue(k, v);
@@ -968,6 +993,7 @@ module.exports = {
     set systemConfigMigrated(v: boolean) { systemConfigMigrated = !!v; },
     // Helpers
     normalizeYishuAutomationValue,
+    migrateYishuScanFriendLimit,
     normalizeKnownFriendGids,
     normalizeKnownFriendGidSyncCooldownSec,
     normalizeFriendsListCacheTtlSec,

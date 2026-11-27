@@ -16,10 +16,11 @@ export const WEATHER_SCAN_BATCH_SIZE = 5
  * 掐掉连接（表现就是「一点比价就掉线」）。所以改成「一次一窗口 + 自动续扫」：
  * 每轮只让后端扫 SWEEP_LIMIT 个候选，返回 pendingCount，前端最多续 MAX_ROUNDS 轮。
  */
-export const YISHU_SCAN_SWEEP_LIMIT = 40
-/** 后端单轮时间预算 10 秒，HTTP 超时给到 25 秒；沿用全局 15 秒会在这轮收尾前 abort。 */
-export const YISHU_SCAN_TIMEOUT_MS = 25000
-export const YISHU_SCAN_MAX_ROUNDS = 4
+export const YISHU_SCAN_SWEEP_LIMIT = 60
+/** 后端单轮时间预算 30 秒（60 家铺子按并发 2 跑约 15~25 秒），HTTP 超时给到 40 秒。 */
+export const YISHU_SCAN_TIMEOUT_MS = 40000
+/** 一次点击最多续 2 轮：60 家一轮已经够久，再多会让界面长时间转圈。 */
+export const YISHU_SCAN_MAX_ROUNDS = 2
 export const YISHU_SCAN_ROUND_GAP_MS = 1200
 
 export interface ActivityDirectoryItemDto {
