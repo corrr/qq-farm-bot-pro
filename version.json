@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 39,
-  "patch": 28,
-  "build": 295,
-  "version": "3.39.28",
-  "updatedAt": "2026-11-27T10:04:52.369Z",
+  "patch": 29,
+  "build": 296,
+  "version": "3.39.29",
+  "updatedAt": "2026-11-27T13:54:56.998Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.39.29",
+      "build": 296,
+      "date": "2026-11-27",
+      "summary": "同步上游 `b391a153`（作物阶段贴图 / 变异效果 / 牧场成长节奏）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.39.28",
       "build": 295,

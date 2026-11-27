@@ -77,7 +77,9 @@ const SEED_PRICES = { 101: 3, 102: 8, 106: 2 };
 
 require.cache[require.resolve('../dist/config/gameConfig')] = {
     exports: {
-        getAllPlants: () => PLANTS,
+        // 真实 getAllPlants 已按 InvalidPlants.json 过滤掉无效植物（白萝卜 29999 就在清单里），
+        // 排行不再自己硬编码排除；这里同步这个契约，白萝卜的排除由 game-config-data.test.js 兜住。
+        getAllPlants: () => PLANTS.filter(plant => Number(plant.seed_id) !== 29999),
         getFruitPrice: id => FRUIT_PRICES[id] || 0,
         getSeedPrice: id => SEED_PRICES[id] || 0,
         getItemById: id => (ITEM_LEVELS[id] === undefined ? null : { id, name: `物品${id}`, level: ITEM_LEVELS[id] }),

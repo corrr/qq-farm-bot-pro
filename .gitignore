@@ -68,3 +68,11 @@ web/dist.old.*/
 # 必须忽略：这两个目录一旦被 git 看见，更新前的「工作区必须干净」检查就永远过不了。
 releases/
 core/runtime/
+
+# 作物阶段贴图约 31MB，按需本地放置；manifest.json 与来源清单仍随仓库分发
+/core/src/gameConfig/plant_images/*/*.png
+/core/src/gameConfig/plant_images/*/*/*.png
+
+# 本地素材包（体积大，不入库）
+/tools/img/
+/tools/json/

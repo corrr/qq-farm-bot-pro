@@ -15,6 +15,7 @@
 
 | 版本 | 更新序号 | 日期 | 更新内容 | 提交 |
 | --- | --- | --- | --- | --- |
+| v3.39.29 | #296 | 2026-11-27 | 同步上游 `b391a153`（作物阶段贴图 / 变异效果 / 牧场成长节奏） | — |
 | v3.39.28 | #295 | 2026-11-27 | 更新助手拉取改 HTTP/1.1 + 重试，失败原因按日志点名 | — |
 | v3.39.27 | #293 | 2026-11-27 | 移除侧栏品牌区关闭叉，修复牧场英文副标题换行导致的高度不一致 | — |
 | v3.39.26 | #292 | 2026-11-27 | 恢复牧场今日统计「其他数据」（无数据隐藏），以薯换福新高价立即卖出开关 | — |
@@ -280,6 +281,31 @@ flowchart TB
 ```
 
 ## 详细记录
+
+### 2026-11-27 · v3.39.29（#296） · 同步上游 `b391a153`（作物阶段贴图 / 变异效果 / 牧场成长节奏）
+
+同步区间 `961f50e → b391a153`（上游仅 1 个提交），按「本地优先 + 叠加上游新增」逐文件三方合并。
+
+**上游带来的东西**
+
+- **作物阶段贴图**：新增 `plant_images/manifest.json`（`Crop_<编号>` → 阶段 → 文件名）与 `milk-tea-phase-sources.json`（CDN 源 + sha256 校验）。`gameConfig` 新增 `getPlantPhaseImage(plantId, phase)`，**逐个 `existsSync` 校验本地文件**——缺图直接返回空串，前端回落种子图，不会 404 破图。1620 张 PNG（约 31MB）按上游设计不入库，由 `tools/fetch-plant-images.cjs` 按需下载补齐。
+- **地块贴图接入**：`land-analysis` 的 `buildLandDetail` 下发 `plantImage`（变异形态查不到时回退原作物），`LandCard.vue` / `FarmLandCard.vue` 改为 `plantImage || seedImage`，`stores/farm.ts` 的 `Land` 接口补 `plantImage?`。
+- **种子变异效果**：`gameConfig` 解析 `MutantGroupSource.json`，`getMutationEffectsForSeed` 输出 `mutationEffects`（id / name / 图标 / 描述 / tag / activityId / 概率），按概率降序；配置页作物表新增「可变异」列展示为彩色标签（含概率）。`MutantEffectItem` 同时补 `actions`（形如 `类型:倍数`）与 `fruitName`（变身目标果实）两个字段。
+- **牧场成长节奏**：`ranch/state.ts` 的 `animalDto` 补 `growth`（各阶段秒数 / 生产周期 / 每份牧草耗时 / 经验）；`ranch/book.ts` 图鉴条目补 `growth` 与 `giantWeight`（基础体重、巨大倍率、体重档位 `minG`/`maxG`、巨大产物 id）；`RanchAnimalCard.vue` 把成长节奏拼进卡片 `title`，不占版面。
+- **无效作物表**：新增 `InvalidPlants.json` + `filterInvalidPlants` / `isInvalidSeedId`，`getAllPlants` 统一下发前过滤；`analytics` 里原来硬编码的「排除白萝卜 29999」随之删除，改由配置表统一处理。
+- **活动植物表**：`EventPlants.json` 补红薯（`seed_id 20307` / `Crop_307`），与以薯换福对齐。
+
+**本地保留**
+
+- `book.ts` 概览页 `giant.currentLevel`（已领取最高档，本地增强）保留；`book.ts` 里本地早已去掉的「巨大图鉴领取后 `weightBook` 回读校验」没有因为本次同步被重新加回来。
+- 本地 `ranch/state.ts` 的 `grassAvailable`、`land-analysis` 的 `plantImage`/`fruitName` 与上游新增并存，未互相覆盖。
+- 明确跳过：上游 `core/dist` 产物、`web/dist` 产物一律以本地构建为准。
+
+**测试适配**
+
+`analytics.test.js` 里 mock 的 `getAllPlants` 原本直接回 `PLANTS`，而 `analytics` 过去是自己硬编码排除 29999、现在改由 `gameConfig` 过滤——所以 mock 必须同步这个契约（`PLANTS.filter(p => p.seed_id !== 29999)`），否则白萝卜会重新混进排行；真实过滤由 `core/tests/game-config-data.test.js`（上游新增，73 行，原样采用）兜住。
+
+后端 1135 条、前端 401 条全绿，`pnpm typecheck` 通过，`web/dist` 已按 v3.39.29 重建。
 
 ### 2026-11-27 · v3.39.28（#295） · 更新助手拉取改 HTTP/1.1 + 重试，失败原因按日志点名
 
