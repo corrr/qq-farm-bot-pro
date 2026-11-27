@@ -66,13 +66,26 @@ message YshfShopQueryReply {
 
 比价就是 cmd 92 逐个查好友铺子（只读、不占对方额度），按 `totalPrice` 降序排：
 
-- **好友数上限**（默认 20，可 1–50）：单轮最多扫这么多家；
-- **比价间隔**（默认 30 分钟，可 5–720）：间隔内复用上一轮的排序结果，不重复扫；
+- **好友数上限**（默认 60，可 1–200）：单轮最多扫这么多家。本地对老账号做了一次性迁移：
+  旧配置里的 20 会在首次读取时抬到 60 并打 `yishu_scan_limit_migrated` 标记，之后用户主动改回的值不再被覆盖；
+- **比价间隔**（默认 2 小时 = `yishu_scan_interval_hours`，可 1–48）：间隔内复用上一轮的排序结果，不重复扫；
+  （本地用**小时**为单位；上游同名配置的 `yishu_scan_interval_minutes` 是分钟制，二者不通用）；
 - **贪心换铺**：最高价那家额度够就一次卖完；不够就吃满它的剩余额度，再换第二高，依次往下；
 - **单轮上限**：最多切 3 家铺子，笔间隔 1200ms，剩下的留到下一轮；
 - **兜底**：好友都收满时默认把剩下的卖给自己铺子（可关）。
 
 「额度不足 / 铺子查不到」只换下一家，不算失败；回包金额不符这类错误直接停手。
+
+每轮比价会打一条 `event=以薯换福自动` 的 `action=scan` 明细日志：候选池家数、本轮扫描家数、
+剩余待轮换家数、前 5 名「名称:总价」，用来核查「最高价到底有没有进窗口」。
+
+好友池是**面板所有账号的好友**汇总（`core/data/known_friend_gids/<accountId>.json` 全量去重），
+不只是当前账号的好友；候选池超过上限时按 `friendScanCursor` 游标分窗口轮换扫描。
+
+本地对界面触发的比价额外加了限速：并发 2、批间隔 250ms、单轮 10 秒时间预算，后端用
+`friendScanInFlight` 合并连点，前端在 `pendingCount > 0` 时自动续扫。原因是界面触发的 cmd 92
+属于前台请求、不走自动任务的流量保险丝，曾经一轮扫全池把网关连接打掉（表现为「一点比价就掉线」）。
+代价是候选池不再一轮扫完，需点几次或靠自动续扫覆盖。
 
 ## 配置项
 
@@ -80,7 +93,11 @@ message YshfShopQueryReply {
 
 - `yishu_claim_seed`、`yishu_share`、`yishu_claim_commission`、`yishu_auto_sell`；
 - `yishu_sell_fallback_own`（默认 true）；
-- `yishu_scan_friend_limit`（20）、`yishu_scan_interval_minutes`（30）、`yishu_sell_min_count`（1）。
+- `yishu_scan_friend_limit`（60）、`yishu_scan_interval_hours`（2）、`yishu_sell_min_count`（1）；
+- `yishu_sell_after_time`（默认 `'23:00'`，空串表示不限制）：到点后才开始售卖比价。
+  它是 `"HH:MM"` 字符串，归一化时必须走 `normalizeSellAfterTime`，否则会被通用 `!!value` 折成 `true`。
+- `yishu_quick_sell_enabled`（默认关）+ `yishu_quick_sell_price`（默认 500，可 1–1000000）：扫到好友成交价
+  达到阈值即绕过时间闸门与最小价差，按价降序立即卖出。
 
 数值项在 `normalizeAutomationValue` 里显式夹取，否则会被通用的 `!!value` 折成 `true`（与
 `fertilizer_smart_seconds` 同一个坑）。设置页在「牧歌初启」与「神秘商人」之间新增以薯换福卡片。
@@ -90,9 +107,9 @@ message YshfShopQueryReply {
 - 固定抓包数值：144 = 111 + 33、165 = 99 + 66、记录 `total=4320 / commission=86`、`130.11=86`、
   cmd 99 回包 `32156`；
 - `core/tests/yishuhuanfu-proto.test.js`、`yishuhuanfu-service.test.js`、`yishuhuanfu-auto.test.js`
-  共 48 项；自动任务侧钉死「已领过不再写」「按价换铺」「单轮最多 3 家」「比价节流」「余额阈值」；
-- 全量 core 429 项 / 通过 420 / 失败 9（既有 9 项不变），前端 26 项通过；`typecheck:web`、
-  `build:core`、`build:web` 通过。
+  自动任务侧钉死「已领过不再写」「按价换铺」「单轮最多 3 家」「比价节流」「余额阈值」
+  「老存档比价上限一次性迁移到 60」「窗口轮换 + 并发连点只发一轮」；
+- 全量 core / 前端测试与 `typecheck:web`、`build:core`、`build:web` 通过（数量以 CHANGELOG 当次记录为准）。
 
 自动化部分只有离线的桩调用验证，尚未在实服跑满一天；实服观察点在日志 `event=以薯换福自动`：
 领种子/分享每天各一次成功、卖薯按价格降序且不超过 3 家、提成到账后一轮内被领掉。

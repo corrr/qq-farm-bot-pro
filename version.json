@@ -1,12 +1,20 @@
 {
   "major": 3,
   "minor": 39,
-  "patch": 31,
-  "build": 298,
-  "version": "3.39.31",
-  "updatedAt": "2026-11-27T14:49:46.437Z",
+  "patch": 32,
+  "build": 299,
+  "version": "3.39.32",
+  "updatedAt": "2026-11-27T15:19:49.642Z",
   "lastCommit": "—",
   "history": [
+    {
+      "version": "3.39.32",
+      "build": 299,
+      "date": "2026-11-27",
+      "summary": "同步上游 `08e33107`（新活动自研手册 + 以薯换福文档更新）",
+      "commit": "—",
+      "type": "patch"
+    },
     {
       "version": "3.39.31",
       "build": 298,
